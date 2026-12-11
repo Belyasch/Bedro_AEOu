@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Info>
+    <Category UUID="FileClassCategory">
+        <Label UUID="test"/>
+    </Category>
+    <Category UUID="01b9079d-5eaa-40fa-82e7-6825d73c3c2b">
+        <Label UUID="cf699a2a-6b25-4de4-a7dd-040657152e0d"/>
+    </Category>
+</Info>

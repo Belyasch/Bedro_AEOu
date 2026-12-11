@@ -380,7 +380,7 @@ function reportFile = aeouWriteInitialDataReport(reportFile, language, data)
     output.ColSepColor = '#D8E1E8';
     append(document, output);
 
-    % Map the supplied engine power curve to road speed in the top main gear.
+    % Prepare the engine characteristic for this and subsequent report sections.
     external = data.Engine.externalSpeed;
     valid = isfinite(external.RPM) & external.RPM > 0 & ...
         isfinite(external.Power_kW) & external.Power_kW >= 0;
@@ -395,10 +395,11 @@ function reportFile = aeouWriteInitialDataReport(reportFile, language, data)
     end
     rpm = linspace(external.RPM(1), external.RPM(end), 400)';
     available = interp1(external.RPM, external.Power_kW, rpm, method);
-    ratios = main.GearRatios{1};
-    totalRatio = ratios(end) * main.FinalDriveRatio * main.TransferCaseRatioHigh;
-    engineSpeed = 0.377 * main.KinematicRadius_m * rpm / totalRatio;
-    curve = reportRoadPower(linspace(0, vmax, 400)', etaTop);
+    % Maximum tabulated engine power, reduced by transmission losses.
+    maximumWheelPower_kW = max(external.Power_kW) * etaTop;
+
+    % Graph resistance powers are expressed at the wheels.
+    curve = reportRoadPower(linspace(0, vmax, 400)', 1);
 
     graphFont = 'Arial';
     if language == "zh"
@@ -411,13 +412,13 @@ function reportFile = aeouWriteInitialDataReport(reportFile, language, data)
     figureCleanup = onCleanup(@() close(fig));
     ax = axes('Parent',fig);
     hold(ax,'on');
-    plot(ax,curve(:,1),curve(:,4)/etaTop,'--','LineWidth',1.2, ...
+    plot(ax,curve(:,1),curve(:,4),'--','LineWidth',1.2, ...
         'DisplayName',char(text.rollingPowerLegend));
-    plot(ax,curve(:,1),curve(:,5)/etaTop,':','LineWidth',1.5, ...
+    plot(ax,curve(:,1),curve(:,5),':','LineWidth',1.5, ...
         'DisplayName',char(text.aeroPowerLegend));
-    plot(ax,curve(:,1),curve(:,7),'-','LineWidth',1.6, ...
+    plot(ax,curve(:,1),curve(:,6),'-','LineWidth',1.6, ...
         'DisplayName',char(text.requiredPowerLegend));
-    plot(ax,engineSpeed,available,'-','LineWidth',1.6, ...
+    plot(ax,[0 vmax],maximumWheelPower_kW*[1 1],'-','LineWidth',1.6, ...
         'DisplayName',char(text.availablePowerLegend));
     xlim(ax,[0,vmax]);
     ylim(ax,[0,Inf]);
@@ -2034,10 +2035,10 @@ function text = aeouInitialDataText(language)
         'powerBalanceGraph', 'Баланс мощности автомобиля', 'Vehicle power balance', '车辆功率平衡', 'Leistungsbilanz des Fahrzeugs', '車両の出力バランス';
         'speedAxis', 'Скорость, км/ч', 'Speed, km/h', '车速，km/h', 'Geschwindigkeit, km/h', '速度、km/h';
         'powerAxis', 'Мощность, кВт', 'Power, kW', '功率，kW', 'Leistung, kW', '出力、kW';
-        'rollingPowerLegend', 'Качение: N_f/η_tr', 'Rolling: N_f/η_tr', '滚动阻力：N_f/η_tr', 'Rollwiderstand: N_f/η_tr', '転がり抵抗：N_f/η_tr';
-        'aeroPowerLegend', 'Воздух: N_w/η_tr', 'Aerodynamic: N_w/η_tr', '空气阻力：N_w/η_tr', 'Luftwiderstand: N_w/η_tr', '空気抵抗：N_w/η_tr';
-        'requiredPowerLegend', 'Требуемая мощность двигателя', 'Required engine power', '所需发动机功率', 'Erforderliche Motorleistung', '必要なエンジン出力';
-        'availablePowerLegend', 'Доступная мощность двигателя', 'Available engine power', '可用发动机功率', 'Verfügbare Motorleistung', '利用可能なエンジン出力';
+        'rollingPowerLegend', 'Качение: N_f', 'Rolling: N_f', '滚动阻力：N_f', 'Rollwiderstand: N_f', '転がり抵抗：N_f';
+        'aeroPowerLegend', 'Воздух: N_w', 'Aerodynamic: N_w', '空气阻力：N_w', 'Luftwiderstand: N_w', '空気抵抗：N_w';
+        'requiredPowerLegend', 'Суммарная мощность сопротивлений', 'Total resistance power', '总阻力功率', 'Gesamte Fahrwiderstandsleistung', '総走行抵抗動力';
+        'availablePowerLegend', 'Максимальная мощность на колёсах', 'Maximum wheel power', '最大车轮功率', 'Maximale Radleistung', '最大車輪出力';
         'powerBalanceNote', 'Расчёт выполнен для асфальта и горизонтальной дороги. V задана в км/ч, силы — в Н, мощности — в кВт.', 'The calculation uses asphalt and a level road. V is in km/h, forces in N and powers in kW.', '按沥青水平路面计算。V 的单位为 km/h，力为 N，功率为 kW。', 'Die Berechnung gilt für Asphalt und eine ebene Straße. V wird in km/h, Kräfte in N und Leistungen in kW angegeben.', 'アスファルトの平坦路で計算する。Vはkm/h、力はN、出力はkWで表す。';
 
         'engineCharacteristics', 'Внешняя скоростная и нагрузочные характеристики двигателя', 'Engine external speed and load characteristics', '发动机外特性与负荷特性', 'Volllast- und Lastkennlinien des Motors', 'エンジンの全負荷回転数特性と負荷特性';

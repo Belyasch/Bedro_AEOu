@@ -3,4 +3,7 @@
     <Category UUID="01b9079d-5eaa-40fa-82e7-6825d73c3c2b">
         <Label UUID="6177fb2f-605b-45fc-a02d-e2c3c66cd1d8"/>
     </Category>
+    <Category UUID="FileClassCategory">
+        <Label UUID="test"/>
+    </Category>
 </Info>
